@@ -1858,7 +1858,7 @@
     ]
   },
   {
-    "stage": "초급 12",
+    "stage": "STAGE 12",
     "level": "beginner",
     "grammarTitle": "N(이)라고 하다",
     "mascotSpeech": "소개를 해 봅시다!!",
@@ -1905,6 +1905,81 @@
         ],
         "forbidden": [
           "라고"
+        ]
+      },
+      {
+        "q": "새 문제<br>(제시어: <span class='target-word'>제시어</span>)",
+        "required": []
+      }
+    ]
+  },
+  {
+    "stage": "STAGE 13",
+    "level": "beginner",
+    "grammarTitle": "V-(으)려고",
+    "mascotSpeech": "왜 한국어를 배워요?",
+    "hint": "<b>[보기]</b> [A (으)려고 B] A를 위해서 B를 해요",
+    "questions": [
+      {
+        "q": "왜 한국에 왔어요?<br>(제시어: <span class='target-word'>한국어 / 배우다</span>)",
+        "required": [
+          "한국어를",
+          "배우려고"
+        ],
+        "forbidden": [
+          "배우러"
+        ]
+      },
+      {
+        "q": "도서관에 뭐 하러 가요?<br>(제시어: <span class='target-word'>책 | 빌리다</span>)",
+        "required": [
+          "책을",
+          "빌리러"
+        ],
+        "forbidden": [
+          "빌러"
+        ]
+      },
+      {
+        "q": "어디에 가요?<br>(제시어: <span class='target-word'>점심을 먹다 | 식당</span>)",
+        "required": [
+          "점심을 먹으려고",
+          "식당에"
+        ],
+        "forbidden": [
+          [
+            "갑시다",
+            "가겠어요",
+            "갈 거예요"
+          ]
+        ]
+      },
+      {
+        "q": "방학에 뭐 할 거예요?<br>(제시어: <span class='target-word'>아르바이트를 하다</span>)",
+        "required": [
+          "아르바이트를 하려고"
+        ],
+        "forbidden": [
+          "아르바이트를 하러"
+        ]
+      },
+      {
+        "q": "왜 아르바이트를 해요?<br>(제시어: <span class='target-word'>방학 / 여행을 가다</span>)",
+        "required": [
+          "방학에",
+          "여행을 가려고",
+          "아르바이트를 해요"
+        ],
+        "forbidden": [
+          [
+            "방학이",
+            "방학에서"
+          ],
+          "여행을 가러",
+          [
+            "했어요",
+            "할 거예요"
+          ]
         ]
       }
     ]
