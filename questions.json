@@ -1707,7 +1707,7 @@
     ]
   },
   {
-    "stage": "초급 9",
+    "stage": "STAGE 9",
     "level": "beginner",
     "grammarTitle": "비슷한 상태나 행동 A와 B를 연결할 때 사용해요",
     "mascotSpeech": "공부도 잘하고 친구들에게 친절해요",
@@ -1736,7 +1736,7 @@
     ]
   },
   {
-    "stage": "초급 10",
+    "stage": "STAGE 10",
     "level": "beginner",
     "grammarTitle": "A를 한 후에 B를 해요",
     "mascotSpeech": "무엇을 했어요? 시간 순서대로 말해 봐요.",
@@ -1824,7 +1824,7 @@
     ]
   },
   {
-    "stage": "초급 11",
+    "stage": "STAGE 11",
     "level": "beginner",
     "grammarTitle": "얼마나 걸려요? 무엇을 타고 가요?",
     "mascotSpeech": "집에서 학교까지 어떻게 가요?",
@@ -1865,16 +1865,19 @@
     "hint": "<b>[보기]</b> 받침이 있어요?  N이라고 하다<br>받침이 없어요? N라고 하다",
     "questions": [
       {
-        "q": "성함이 어떻게 되세요?<br>(제시어: <span class='target-word'>받침이 있어요? N이라고/ 받침이 없어요? N라고</span>)",
+        "q": "성함이 어떻게 되세요?<br>(제시어: <span class='target-word'>김광</span>)",
         "required": [
           "저는",
+          "이라고",
           [
-            "받침 명사 이라고",
-            "받침 없는 명사 라고"
+            "합니다",
+            "해요"
           ]
         ],
         "forbidden": [
-          "나는"
+          "나는",
+          "라고",
+          "해"
         ]
       },
       {
