@@ -2096,5 +2096,26 @@
         ]
       }
     ]
+  },
+  {
+    "stage": "초급 15",
+    "level": "beginner",
+    "grammarTitle": "새 문법",
+    "mascotSpeech": "새 스테이지를 시작해봐요!",
+    "hint": "<b>[보기]</b> 힌트를 적어 주세요.",
+    "questions": [
+      {
+        "q": "주말에 학교에 가요?<br>(제시어: <span class='target-word'>아니요 | 주말</span>)",
+        "required": [
+          "아니요",
+          [
+            "주말에는",
+            "주말에"
+          ],
+          "학교에",
+          "가지 않아요"
+        ]
+      }
+    ]
   }
 ]
