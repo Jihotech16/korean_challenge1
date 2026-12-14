@@ -1874,7 +1874,7 @@
         ]
       },
       {
-        "q": "&quot;Thank you&quot;를 한국어로 뭐라고 해요?<br>(제시어: <span class='target-word'>받침이 있어요? N이라고/ 받침이 없어요? N라고</span>)",
+        "q": "&quot;Thank you&quot;를 한국어로 뭐라고 해요?",
         "required": [
           [
             "감사합니다",
@@ -1894,7 +1894,11 @@
       {
         "q": "한국의 전통 옷을 뭐라고 해?<br>(제시어: <span class='target-word'>한복</span>)",
         "required": [
-          "이라고"
+          [
+            "한복 이라고",
+            "한보기라고",
+            "한복이라고"
+          ]
         ],
         "forbidden": [
           "라고"
