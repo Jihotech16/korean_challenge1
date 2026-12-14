@@ -1881,28 +1881,30 @@
         ]
       },
       {
-        "q": "“안녕하세요?”를 여러분 나라 말로 뭐라고 해요?<br>(제시어: <span class='target-word'>받침이 있어요? N이라고/ 받침이 없어요? N라고</span>)",
+        "q": "&quot;Thank you&quot;를 한국어로 뭐라고 해요?<br>(제시어: <span class='target-word'>받침이 있어요? N이라고/ 받침이 없어요? N라고</span>)",
         "required": [
           [
-            "라고",
-            "이라고"
+            "감사합니다",
+            "고마워요",
+            "고맙습니다"
           ],
+          "라고",
           [
             "합니다",
             "해요"
           ]
+        ],
+        "forbidden": [
+          "이라고"
         ]
       },
       {
-        "q": "안녕? 나는 김한국이라고 해. 만나서 반가워<br>(제시어: <span class='target-word'>“안녕? 나는 ”</span>)",
+        "q": "한국의 전통 옷을 뭐라고 해?<br>(제시어: <span class='target-word'>한복</span>)",
         "required": [
-          "해"
+          "이라고"
         ],
         "forbidden": [
-          [
-            "해요",
-            "합니다"
-          ]
+          "라고"
         ]
       }
     ]
