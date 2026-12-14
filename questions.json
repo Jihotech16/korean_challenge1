@@ -1856,5 +1856,54 @@
         "required": []
       }
     ]
+  },
+  {
+    "stage": "초급 12",
+    "level": "beginner",
+    "grammarTitle": "새 문법",
+    "mascotSpeech": "새 스테이지를 시작해봐요!",
+    "hint": "<b>[보기]</b> 힌트를 적어 주세요.",
+    "questions": [
+      {
+        "q": "성함이 어떻게 되세요?<br>(제시어: <span class='target-word'>받침이 있어요? N이라고/ 받침이 없어요? N라고</span>)",
+        "required": [
+          "저는",
+          [
+            "이라고 합니다",
+            "라고 합니다",
+            "이라고 해요",
+            "라고 해요"
+          ]
+        ],
+        "forbidden": [
+          "나는"
+        ]
+      },
+      {
+        "q": "“안녕하세요?”를 여러분 나라 말로 뭐라고 해요?<br>(제시어: <span class='target-word'>받침이 있어요? N이라고/ 받침이 없어요? N라고</span>)",
+        "required": [
+          [
+            "라고",
+            "이라고"
+          ],
+          [
+            "합니다",
+            "해요"
+          ]
+        ]
+      },
+      {
+        "q": "안녕? 나는 김한국이라고 해. 만나서 반가워<br>(제시어: <span class='target-word'>“안녕? 나는 ”</span>)",
+        "required": [
+          "해"
+        ],
+        "forbidden": [
+          [
+            "해요",
+            "합니다"
+          ]
+        ]
+      }
+    ]
   }
 ]
