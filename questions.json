@@ -1860,59 +1860,6 @@
   {
     "stage": "STAGE 12",
     "level": "beginner",
-    "grammarTitle": "N(이)라고 하다",
-    "mascotSpeech": "소개를 해 봅시다!!",
-    "hint": "<b>[보기]</b> 받침이 있어요?  N이라고 하다<br>받침이 없어요? N라고 하다",
-    "questions": [
-      {
-        "q": "이 글자는 뭐예요?<br>(제시어: <span class='target-word'>한글</span>)",
-        "required": [
-          [
-            "한글이라고",
-            "한글 이라고"
-          ]
-        ]
-      },
-      {
-        "q": "&quot;Thank you&quot;를 한국어로 뭐라고 해요?",
-        "required": [
-          [
-            "감사합니다",
-            "고마워요",
-            "고맙습니다"
-          ],
-          "라고",
-          [
-            "합니다",
-            "해요"
-          ]
-        ],
-        "forbidden": [
-          "이라고"
-        ]
-      },
-      {
-        "q": "한국의 전통 옷을 뭐라고 해?<br>(제시어: <span class='target-word'>한복</span>)",
-        "required": [
-          [
-            "한복 이라고",
-            "한보기라고",
-            "한복이라고"
-          ]
-        ],
-        "forbidden": [
-          "라고"
-        ]
-      },
-      {
-        "q": "새 문제<br>(제시어: <span class='target-word'>제시어</span>)",
-        "required": []
-      }
-    ]
-  },
-  {
-    "stage": "STAGE 13",
-    "level": "beginner",
     "grammarTitle": "V-(으)려고",
     "mascotSpeech": "왜 한국어를 배워요?",
     "hint": "<b>[보기]</b> [A (으)려고 B] A를 위해서 B를 해요",
@@ -2054,14 +2001,14 @@
     ]
   },
   {
-    "stage": "STAGE 14",
+    "stage": "STAGE 13",
     "level": "beginner",
     "grammarTitle": "N인데",
     "mascotSpeech": "새 스테이지를 시작해봐요!",
     "hint": "<b>[보기]</b> 여기가 어디예요?",
     "questions": [
       {
-        "q": "이 사람은 누구예요?<br>(제시어: <span class='target-word'>세종대왕 |  한글을 만들다</span>)",
+        "q": "이 사람은 누구예요?<br>(제시어: <span class='target-word'>세종대왕 | 한글을 만들다</span>)",
         "required": [
           "세종대왕인데",
           [
@@ -2093,6 +2040,40 @@
       {
         "q": "<br>(제시어: <span class='target-word'>제시어</span>)",
         "required": []
+      }
+    ]
+  },
+  {
+    "stage": "초급 14",
+    "level": "beginner",
+    "grammarTitle": "새 문법",
+    "mascotSpeech": "새 스테이지를 시작해봐요!",
+    "hint": "<b>[보기]</b> 힌트를 적어 주세요.",
+    "questions": [
+      {
+        "q": "뭘 좋아해요?<br>(제시어: <span class='target-word'>저는 | 먹다 | 좋아해요</span>)",
+        "required": [
+          "저는",
+          "먹는 것을",
+          "좋아해요"
+        ]
+      },
+      {
+        "q": "우리 걸어갈까요?<br>(제시어: <span class='target-word'>거기까지 | 걷다 | 가다 | 힘들다</span>)",
+        "required": [
+          "거기까지",
+          "걸어서",
+          "가는 것은",
+          "힘들어요"
+        ]
+      },
+      {
+        "q": "제일 잘 하는 게 뭐예요?<br>(제시어: <span class='target-word'>제일 잘하다 | 축구이다</span>)",
+        "required": [
+          "제일",
+          "잘하는 것은",
+          "축구예요"
+        ]
       }
     ]
   }
