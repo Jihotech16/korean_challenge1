@@ -2052,5 +2052,33 @@
         ]
       }
     ]
+  },
+  {
+    "stage": "STAGE 14",
+    "level": "beginner",
+    "grammarTitle": "N인데",
+    "mascotSpeech": "새 스테이지를 시작해봐요!",
+    "hint": "<b>[보기]</b> 여기가 어디예요?",
+    "questions": [
+      {
+        "q": "이 사람은 누구예요?<br>(제시어: <span class='target-word'>세종대왕 |  한글을 만들다</span>)",
+        "required": [
+          "세종대왕인데",
+          [
+            "한글을 만든 사람",
+            "한글을 만드신 분",
+            "한글을 만든 왕",
+            "한글을 만드신 왕"
+          ]
+        ]
+      },
+      {
+        "q": "이게 뭐예요?<br>(제시어: <span class='target-word'>김밥 | 싸다 | 맛있다</span>)",
+        "required": [
+          "인데",
+          "싸고"
+        ]
+      }
+    ]
   }
 ]
