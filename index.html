@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+    <script>
+        // 크롬·사파리는 http 주소에서 마이크를 막는다 → 항상 https 주소로 연다 (내 컴퓨터에서 테스트할 때는 제외)
+        if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+            location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+        }
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>한국어 문법 퀘스트 - 말하면서 배우는 교실</title>
@@ -186,7 +192,7 @@
             font-weight: bold;
         }
 
-        /* 문제 사진은 가로를 채우고 비율을 유지한다. 위아래는 자르지 않는다. */
+        /* 문제 사진은 세로 높이를 고정하고 가로는 비율에 맞춘다. 작은 그림이 화면 너비만큼 커지지 않게 한다. */
         .visual-container {
             display: flex;
             justify-content: center;
@@ -204,9 +210,9 @@
 
         .visual-container img {
             display: block;
-            width: 100%;
-            height: auto;
-            max-height: min(52vh, 420px);
+            width: auto;
+            max-width: 100%;
+            height: var(--question-img-height, 200px);
             object-fit: contain;
             object-position: center;
             border-radius: 10px;
@@ -575,6 +581,11 @@
             }
         }
 
+        /* 세로가 낮은 화면에서는 문제 사진을 조금 더 낮게 */
+        @media (max-height: 700px) {
+            .visual-container img { height: 160px; }
+        }
+
         @media (max-width: 360px) {
             .status-bar { padding: 8px 10px; }
             .progress-panel { padding-left: 10px; padding-right: 10px; }
@@ -791,6 +802,77 @@
             font-family: inherit;
             font-size: 0.8rem;
         }
+
+        /* 카카오톡 등 앱 안 브라우저 안내 */
+        .inapp-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 130;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(30, 27, 75, 0.55);
+        }
+        .inapp-overlay.show { display: flex; }
+        .inapp-card {
+            width: 100%;
+            max-width: 340px;
+            background: #FFFFFF;
+            border-radius: 24px;
+            padding: 22px 18px 16px;
+            text-align: center;
+            box-shadow: 0 16px 40px rgba(30, 27, 75, 0.25);
+        }
+        .inapp-icon { font-size: 2.4rem; line-height: 1; }
+        .inapp-card h3 {
+            margin: 10px 0 6px;
+            font-size: 1.15rem;
+            color: var(--text-main);
+        }
+        .inapp-card p {
+            margin: 0 0 14px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #475569;
+        }
+        .inapp-steps {
+            text-align: left;
+            background: #F1F5F9;
+            border-radius: 14px;
+            padding: 10px 12px 10px 30px;
+            margin: 0 0 14px;
+            font-size: 0.85rem;
+            line-height: 1.55;
+            color: #334155;
+        }
+        .inapp-btn {
+            display: block;
+            width: 100%;
+            min-height: 48px;
+            border: 0;
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .inapp-btn.primary { background: var(--primary-gradient); color: #FFFFFF; }
+        .inapp-btn.secondary { background: #EEF2FF; color: #3730A3; }
+        .inapp-btn.text {
+            background: transparent;
+            color: #64748B;
+            font-weight: normal;
+            font-size: 0.85rem;
+            min-height: 40px;
+        }
+        .inapp-copied {
+            min-height: 1.2em;
+            margin-top: 6px;
+            font-size: 0.8rem;
+            color: var(--success);
+        }
     </style>
 </head>
 <body>
@@ -802,6 +884,19 @@
         <p>잠시만 기다려 주세요.</p>
     </div>
     <div class="preview-banner" id="preview-banner">선생님 미리보기 데이터를 사용 중입니다.</div>
+
+    <div class="inapp-overlay" id="inapp-overlay" role="dialog" aria-modal="true" aria-labelledby="inapp-title">
+        <div class="inapp-card">
+            <div class="inapp-icon">🎤</div>
+            <h3 id="inapp-title">이 화면에서는 마이크가 잘 안 돼요</h3>
+            <p id="inapp-message"></p>
+            <ol class="inapp-steps" id="inapp-steps"></ol>
+            <button class="inapp-btn primary" id="inapp-open-btn" onclick="openInExternalBrowser()"></button>
+            <button class="inapp-btn secondary" onclick="copyQuizLink()">🔗 주소 복사하기</button>
+            <div class="inapp-copied" id="inapp-copied"></div>
+            <button class="inapp-btn text" onclick="dismissInAppNotice()">그냥 여기서 할게요 (글자로 입력)</button>
+        </div>
+    </div>
 
     <div class="home-screen" id="home-screen">
         <div class="home-art-wrap">
@@ -1081,6 +1176,9 @@
     let lastFullTranscript = '';
     let speechBaseline = '';
     let micReady = false;
+    let engineRunning = false;   // 음성 인식이 실제로 켜져 있는지 (onstart ~ onend)
+    let carriedText = '';        // 녹음 중에 인식이 다시 시작되면, 그 전까지 들은 말
+    let micErrorShown = false;   // 오류 안내를 띄웠으면, 뒤따르는 onend가 '대기 중'으로 덮어쓰지 않게
 
     function setSubmitEnabled(enabled) {
         const submitBtn = document.getElementById('submit-btn');
@@ -1184,23 +1282,48 @@
                 freezeSpeechBaseline();
                 return;
             }
-            applyHeardText(textSinceBaseline(lastFullTranscript));
+            const fresh = textSinceBaseline(lastFullTranscript);
+            applyHeardText(carriedText && fresh ? carriedText + ' ' + fresh : (carriedText || fresh));
+        };
+        rec.onstart = function() {
+            if (recognition !== rec) return;
+            engineRunning = true;
+            // 새로 시작된 인식은 결과가 처음부터 다시 쌓이므로 기준점을 비운다
+            lastFullTranscript = '';
+            speechBaseline = '';
         };
         rec.onend = function() {
             if (recognition !== rec) return;
+            engineRunning = false;
+            // 녹음 중에 끊겼으면 지금까지 들은 말을 보관해 두었다가 이어 붙인다
+            if (isRecording) carriedText = heardText();
             if (speechEngineOn) {
                 try {
                     rec.start();
                     return;
                 } catch (e) {}
+                // 바로 다시 켜지지 않으면 잠깐 뒤에 한 번 더 시도
+                setTimeout(function() {
+                    if (recognition !== rec || !speechEngineOn || engineRunning) return;
+                    try {
+                        rec.start();
+                    } catch (e2) {
+                        speechEngineOn = false;
+                        if (isRecording) markSpeechIdle(heardText() ? '녹음 완료 · 정답 확인을 눌러주세요' : '마이크가 꺼졌어요. 🎤 음성 녹음 시작을 다시 눌러 주세요.');
+                    }
+                }, 300);
+                return;
             }
-            if (isRecording && speechEngineOn) return;
             isRecording = false;
             isSpeechFinalizing = false;
             speechEngineOn = false;
             clearSpeechFinishTimer();
             userRequestedStop = false;
-            setRecordReadyUI(heardText() ? '녹음 완료 · 정답 확인을 눌러주세요' : '대기 중');
+            if (micErrorShown) {
+                micErrorShown = false;
+            } else {
+                setRecordReadyUI(heardText() ? '녹음 완료 · 정답 확인을 눌러주세요' : '대기 중');
+            }
             setSubmitEnabled(true);
         };
         rec.onerror = function(event) {
@@ -1208,7 +1331,17 @@
             const error = event && event.error;
             if (error === 'aborted' || error === 'no-speech') return;
             console.error('음성 인식 오류:', error);
+            if (error === 'network' || error === 'audio-capture') {
+                micErrorShown = true;
+                speechEngineOn = false;
+                isRecording = false;
+                markSpeechIdle(error === 'network'
+                    ? '음성 인식 서버에 연결하지 못했어요. 인터넷을 확인하고 🎤 음성 녹음 시작을 다시 눌러 주세요.'
+                    : '마이크를 찾지 못했어요. 마이크를 확인하거나 직접 입력해 주세요.');
+                return;
+            }
             if (error === 'not-allowed' || error === 'service-not-allowed') {
+                micErrorShown = true;
                 speechEngineOn = false;
                 isRecording = false;
                 if (micReady) {
@@ -1226,6 +1359,7 @@
         isRecording = false;
         isSpeechFinalizing = false;
         userRequestedStop = false;
+        carriedText = '';
         if (statusText) {
             setRecordReadyUI(statusText);
         } else {
@@ -1241,6 +1375,7 @@
         if (input) input.value = '';
         finalTranscript = '';
         lastSpeechText = '';
+        carriedText = '';
     }
 
     function beginListening(fromUserGesture) {
@@ -1249,12 +1384,14 @@
         freezeSpeechBaseline();
         finalTranscript = '';
         lastSpeechText = '';
+        carriedText = '';
         const input = document.getElementById('user-input');
         if (input) input.value = '';
         userRequestedStop = false;
         isSpeechFinalizing = false;
         isRecording = true;
         speechEngineOn = true;
+        micErrorShown = false;
 
         if (recognition) {
             if (fromUserGesture) {
@@ -1267,6 +1404,19 @@
                             recognition = bindSpeechHandlers(new SpeechRecognition());
                             recognition.start();
                         } catch (e2) {}
+                    }
+                }
+            } else if (!engineRunning) {
+                // 다음 문제로 넘어갈 때 등: 인식이 꺼져 있으면 다시 켜 보고, 안 되면 버튼을 누르도록 안내
+                try {
+                    recognition.start();
+                } catch (e) {
+                    const alreadyOn = /already started|InvalidStateError/i.test(String((e && e.message) || e));
+                    if (!alreadyOn) {
+                        isRecording = false;
+                        speechEngineOn = false;
+                        markSpeechIdle('🎤 음성 녹음 시작을 눌러 주세요.');
+                        return false;
                     }
                 }
             }
@@ -1303,9 +1453,11 @@
         userRequestedStop = false;
         isSpeechFinalizing = false;
         isRecording = false;
+        carriedText = '';
         freezeSpeechBaseline();
         if (!keepEngine) {
             speechEngineOn = false;
+            engineRunning = false;
             lastFullTranscript = '';
             speechBaseline = '';
             if (recognition) {
@@ -1973,6 +2125,120 @@
         }
         animate();
     }
+
+
+    // ===== 카카오톡·밴드 등 앱 안 브라우저 감지 =====
+    // 앱 안 브라우저는 음성 인식이 없거나 마이크를 막는 경우가 많아서 크롬/사파리로 옮기도록 안내한다.
+    const IN_APP_RULES = [
+        { name: '카카오톡', test: /KAKAOTALK/i },
+        { name: '네이버 앱', test: /NAVER\(inapp|NAVER\//i },
+        { name: '밴드', test: /BAND\//i },
+        { name: '인스타그램', test: /Instagram/i },
+        { name: '페이스북', test: /FBAN|FBAV|FB_IAB/i },
+        { name: '라인', test: /\bLine\//i },
+        { name: '에브리타임', test: /everytimeApp/i },
+        { name: '다음 앱', test: /DaumApps/i },
+        { name: '스레드', test: /Barcelona/i }
+    ];
+
+    function detectInAppBrowser(ua) {
+        ua = String(ua || navigator.userAgent || '');
+        const isAndroid = /Android/i.test(ua);
+        const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 && ua === navigator.userAgent);
+        let name = '';
+        for (let i = 0; i < IN_APP_RULES.length; i++) {
+            if (IN_APP_RULES[i].test.test(ua)) { name = IN_APP_RULES[i].name; break; }
+        }
+        if (!name && isAndroid && /; wv\)/.test(ua)) name = '앱';
+        // 아이폰: Safari·크롬 등 보통 브라우저는 UA에 "Safari/"가 있다 (홈 화면에 추가한 앱은 제외)
+        if (!name && isIOS && !/Safari\//.test(ua) && !navigator.standalone) name = '앱';
+        if (!name) return null;
+        return {
+            name: name,
+            os: isAndroid ? 'android' : (isIOS ? 'ios' : 'other'),
+            isKakao: name === '카카오톡'
+        };
+    }
+
+    function quizUrl() {
+        // 바깥 브라우저에서는 마이크가 되도록 항상 https 주소로 연다
+        return location.href.replace(/^http:/, 'https:');
+    }
+
+    function externalOpenUrl(info) {
+        const url = quizUrl();
+        if (info.isKakao) return 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+        if (info.os === 'android') {
+            const noScheme = url.replace(/^https?:\/\//, '');
+            return 'intent://' + noScheme + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+        }
+        return '';
+    }
+
+    let inAppInfo = null;
+
+    function showInAppNotice(info) {
+        inAppInfo = info;
+        const browser = info.os === 'ios' ? '사파리(Safari)' : '크롬(Chrome)';
+        document.getElementById('inapp-message').innerHTML =
+            escapeFeedback(info.name === '앱' ? '지금 다른 앱 안에서' : info.name + ' 안에서') +
+            ' 퀴즈가 열렸어요.<br><b>' + browser + '</b>에서 열면 말하기 연습을 할 수 있어요.';
+        const openBtn = document.getElementById('inapp-open-btn');
+        const steps = document.getElementById('inapp-steps');
+        if (externalOpenUrl(info)) {
+            openBtn.style.display = 'block';
+            openBtn.innerText = (info.os === 'ios' ? '🧭 사파리로 열기' : '🌐 크롬으로 열기');
+            steps.style.display = 'none';
+            steps.innerHTML = '';
+        } else {
+            // 아이폰의 다른 앱: 자동으로 열 수 없어 방법을 알려 준다
+            openBtn.style.display = 'none';
+            steps.style.display = 'block';
+            steps.innerHTML = '<li>화면 위나 아래의 <b>⋯</b> 또는 <b>공유</b> 버튼을 눌러요.</li>' +
+                '<li><b>Safari로 열기</b>(또는 <b>브라우저로 열기</b>)를 눌러요.</li>' +
+                '<li>메뉴가 없으면 아래 <b>주소 복사하기</b>를 누르고 사파리에 붙여 넣어요.</li>';
+        }
+        document.getElementById('inapp-copied').innerText = '';
+        document.getElementById('inapp-overlay').classList.add('show');
+    }
+
+    function openInExternalBrowser() {
+        if (!inAppInfo) return;
+        const target = externalOpenUrl(inAppInfo);
+        if (target) location.href = target;
+    }
+
+    async function copyQuizLink() {
+        const url = quizUrl();
+        const msg = document.getElementById('inapp-copied');
+        try {
+            await navigator.clipboard.writeText(url);
+        } catch (e) {
+            // 클립보드 API가 막힌 앱용 예비 방법
+            const box = document.createElement('textarea');
+            box.value = url;
+            box.setAttribute('readonly', '');
+            box.style.position = 'absolute';
+            box.style.left = '-9999px';
+            document.body.appendChild(box);
+            box.select();
+            try { document.execCommand('copy'); } catch (e2) {}
+            box.remove();
+        }
+        msg.innerText = '주소를 복사했어요. ' + (inAppInfo && inAppInfo.os === 'ios' ? '사파리' : '크롬') + ' 주소창에 붙여 넣어 주세요.';
+    }
+
+    function dismissInAppNotice() {
+        document.getElementById('inapp-overlay').classList.remove('show');
+        try { sessionStorage.setItem('koreanQuestInAppDismissed', '1'); } catch (e) {}
+    }
+
+    (function checkInAppBrowser() {
+        let dismissed = false;
+        try { dismissed = sessionStorage.getItem('koreanQuestInAppDismissed') === '1'; } catch (e) {}
+        const info = detectInAppBrowser();
+        if (info && !dismissed) showInAppNotice(info);
+    })();
 
     loadStages();
 </script>

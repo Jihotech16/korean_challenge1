@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+    <script>
+        // 크롬·사파리는 http 주소에서 마이크를 막는다 → 항상 https 주소로 연다 (내 컴퓨터에서 테스트할 때는 제외)
+        if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+            location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+        }
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>관리자 - 한국어 문법 퀘스트</title>
@@ -163,10 +169,12 @@
             font-weight: 700;
             color: #475569;
         }
+        /* 학생 화면과 같은 크기: 세로 200px 고정, 가로는 비율대로 */
         .img-preview {
             margin-top: 8px;
-            max-width: 240px;
-            max-height: 160px;
+            width: auto;
+            max-width: 100%;
+            height: 200px;
             border-radius: 12px;
             background: #fff;
             object-fit: contain;
@@ -533,7 +541,7 @@
             </div>
             <textarea id="q-forbidden">${escapeHtml(requiredToText(question.forbidden || []))}</textarea>
             <label>이미지</label>
-            <div class="help">있는 그림을 고르거나, 아래 버튼으로 새 사진을 올리면 됩니다. png, jpg만 올리는 게 제일 안전합니다.</div>
+            <div class="help">있는 그림을 고르거나, 아래 버튼으로 새 사진을 올리면 됩니다. png, jpg만 올리는 게 제일 안전합니다.<br>학생 화면에서는 아래 미리보기처럼 세로 200px로 보이고, 가로는 그림 비율에 맞춰집니다.</div>
             <select id="q-img" onchange="updateImagePreview()">${allImageOptions().map(img => `<option value="${img}" ${question.img === img ? 'selected' : ''}>${img || '(없음)'}</option>`).join('')}</select>
             <input type="file" id="q-img-file" accept="image/png,image/jpeg,image/gif,image/webp" onchange="uploadQuestionImage(this)">
             <img class="img-preview${question.img ? ' show' : ''}" id="q-img-preview" alt="문제 이미지 미리보기" src="${question.img ? escapeHtml(localImagePreview[question.img] || question.img) : ''}">
