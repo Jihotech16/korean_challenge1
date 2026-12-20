@@ -803,6 +803,23 @@
             font-size: 0.8rem;
         }
 
+        /* 음성 인식 방식 바꾸기 버튼 */
+        .mic-switch {
+            align-self: flex-end;
+            margin-top: 4px;
+            padding: 2px 4px;
+            border: 0;
+            background: transparent;
+            color: #6366F1;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: normal;
+            text-decoration: underline;
+            cursor: pointer;
+            box-shadow: none;
+            min-height: 32px !important;
+        }
+
         /* 카카오톡 등 앱 안 브라우저 안내 */
         .inapp-overlay {
             position: absolute;
@@ -1007,6 +1024,7 @@
               <span id="mic-status" style="color: #4F46E5; font-weight: bold;">대기 중</span>
             </div>
             <textarea id="user-input" placeholder="주변 소음을 줄이고 또렷하게 말씀하세요! 충분히 생각한 뒤 [정답 확인]을 누르세요."></textarea>
+            <button type="button" class="mic-switch" id="mic-switch-btn" onclick="toggleSpeechMode()" style="display:none"></button>
         </div>
 
         <div class="feedback-box" id="feedback-area">
@@ -1331,6 +1349,12 @@
             const error = event && event.error;
             if (error === 'aborted' || error === 'no-speech') return;
             console.error('음성 인식 오류:', error);
+            if ((error === 'network' || error === 'service-not-allowed' || error === 'language-not-supported') && canUseServerSpeech()) {
+                switchToServerMode(error === 'network'
+                    ? '🎤 음성 인식 연결이 불안정해서 다른 방식으로 바꿨어요. 음성 녹음 시작을 누르고 말해 주세요.'
+                    : '🎤 이 기기에 맞는 방식으로 바꿨어요. 음성 녹음 시작을 누르고 말해 주세요.');
+                return;
+            }
             if (error === 'network' || error === 'audio-capture') {
                 micErrorShown = true;
                 speechEngineOn = false;
@@ -1379,6 +1403,12 @@
     }
 
     function beginListening(fromUserGesture) {
+        if (speechMode === 'server' || (!hasBrowserSpeech() && canUseServerSpeech())) {
+            // 서버 방식은 요금·데이터 때문에 자동으로 녹음하지 않는다. 버튼을 눌러야 녹음.
+            speechMode = 'server';
+            if (serverState === 'idle') markSpeechIdle('🎤 음성 녹음 시작을 누르고 말해 주세요.');
+            return false;
+        }
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) return false;
         freezeSpeechBaseline();
@@ -1434,9 +1464,12 @@
         try {
             recognition = bindSpeechHandlers(new SpeechRecognition());
             recognition.start();
+            browserStartFailures = 0;
         } catch (e) {
             isRecording = false;
             speechEngineOn = false;
+            browserStartFailures++;
+            if (browserStartFailures >= 2 && switchToServerMode()) return false;
             markSpeechIdle('한 번 더 눌러 주세요.');
             return false;
         }
@@ -1445,6 +1478,7 @@
     }
 
     function resetSpeechSession(keepEngine) {
+        if (typeof cancelServerRecording === 'function') cancelServerRecording();
         bumpSpeechEpoch();
         finalTranscript = '';
         lastSpeechText = '';
@@ -1487,7 +1521,233 @@
         }, delay || 400);
     }
 
+    // ===== 서버 음성 인식 (예비 방식) =====
+    // 브라우저 음성 인식이 없거나 계속 실패하면, 녹음 파일을 서버(Groq Whisper)로 보내 글자로 바꾼다.
+    const SERVER_MAX_SECONDS = 20;
+    let speechMode = 'browser';            // 'browser' | 'server'
+    try { if (sessionStorage.getItem('koreanQuestSpeechMode') === 'server') speechMode = 'server'; } catch (e) {}
+    let serverState = 'idle';              // 'idle' | 'starting' | 'recording' | 'transcribing'
+    let serverJob = 0;                     // 녹음을 취소하면 숫자가 바뀌어, 늦게 온 결과를 버린다
+    let serverStopTimer = null;
+    let serverSubmitAfter = false;
+    let serverActive = null;               // { stream, recorder, chunks, mime }
+    let browserStartFailures = 0;
+
+    function hasBrowserSpeech() {
+        return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    }
+
+    function canUseServerSpeech() {
+        return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    }
+
+    function transcribeUrl() {
+        const base = location.hostname.endsWith('netlify.app') ? '' : 'https://koreanclallenge.netlify.app';
+        return base + '/.netlify/functions/transcribe';
+    }
+
+    function setMicStatus(text) {
+        const micStatus = document.getElementById('mic-status');
+        if (micStatus) micStatus.innerText = text;
+    }
+
+    function updateMicSwitch() {
+        const btn = document.getElementById('mic-switch-btn');
+        if (!btn) return;
+        if (!canUseServerSpeech() || !hasBrowserSpeech()) {
+            btn.style.display = 'none';
+            return;
+        }
+        btn.style.display = 'inline-block';
+        btn.innerText = speechMode === 'server'
+            ? '↩️ 원래 방식(말하는 동안 글자가 보이는 방식)으로 바꾸기'
+            : '말이 글자로 안 나오나요? 다른 방식으로 녹음하기';
+    }
+
+    function rememberSpeechMode() {
+        try { sessionStorage.setItem('koreanQuestSpeechMode', speechMode); } catch (e) {}
+    }
+
+    function switchToServerMode(statusText) {
+        if (!canUseServerSpeech()) return false;
+        speechMode = 'server';
+        rememberSpeechMode();
+        // 브라우저 음성 인식은 완전히 끈다
+        speechEngineOn = false;
+        engineRunning = false;
+        const old = recognition;
+        recognition = null;
+        if (old) {
+            try { old.abort ? old.abort() : old.stop(); } catch (e) {}
+        }
+        micErrorShown = true;
+        markSpeechIdle(statusText || '🎤 다른 방식으로 바꿨어요. 음성 녹음 시작을 누르고 말한 뒤 녹음 완료를 눌러 주세요.');
+        updateMicSwitch();
+        return true;
+    }
+
+    function switchToBrowserMode() {
+        cancelServerRecording();
+        speechMode = 'browser';
+        browserStartFailures = 0;
+        rememberSpeechMode();
+        markSpeechIdle('🎤 음성 녹음 시작을 눌러 주세요.');
+        updateMicSwitch();
+    }
+
+    function toggleSpeechMode() {
+        if (speechMode === 'server') switchToBrowserMode();
+        else switchToServerMode();
+    }
+
+    function pickRecorderMime() {
+        const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+        if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+        for (let i = 0; i < candidates.length; i++) {
+            if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+        }
+        return '';
+    }
+
+    function blobToBase64(blob) {
+        return new Promise(function(resolve, reject) {
+            const reader = new FileReader();
+            reader.onload = function() { resolve(String(reader.result || '').split(',')[1] || ''); };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    function releaseServerActive(active) {
+        if (active && active.stream) active.stream.getTracks().forEach(function(t) { t.stop(); });
+        if (serverActive === active) serverActive = null;
+    }
+
+    function finishServerSpeech(statusText) {
+        serverState = 'idle';
+        serverSubmitAfter = false;
+        micErrorShown = false;
+        markSpeechIdle(statusText);
+    }
+
+    async function startServerRecording() {
+        if (serverState !== 'idle') return;
+        const job = ++serverJob;
+        clearAnswerDraft();
+        serverState = 'starting';
+        setMicStatus('마이크를 켜는 중...');
+        let stream;
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        } catch (e) {
+            if (job !== serverJob) return;
+            finishServerSpeech(e && e.name === 'NotAllowedError'
+                ? '마이크 사용을 허용해 주세요. 허용이 안 되면 직접 입력할 수 있어요.'
+                : '마이크를 켜지 못했어요. 직접 입력해 주세요.');
+            return;
+        }
+        if (job !== serverJob) {
+            stream.getTracks().forEach(function(t) { t.stop(); });
+            return;
+        }
+        const mime = pickRecorderMime();
+        let recorder;
+        try {
+            recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        } catch (e) {
+            stream.getTracks().forEach(function(t) { t.stop(); });
+            finishServerSpeech('이 기기에서는 녹음을 할 수 없어요. 직접 입력해 주세요.');
+            return;
+        }
+        const active = { stream: stream, recorder: recorder, chunks: [], mime: recorder.mimeType || mime || 'audio/webm' };
+        serverActive = active;
+        recorder.ondataavailable = function(e) { if (e.data && e.data.size) active.chunks.push(e.data); };
+        recorder.onstop = function() { onServerRecorderStop(job, active); };
+        recorder.start();
+        serverState = 'recording';
+        showListeningUI();
+        setMicStatus('🔴 녹음 중... 다 말하면 녹음 완료를 눌러 주세요');
+        clearTimeout(serverStopTimer);
+        serverStopTimer = setTimeout(function() {
+            if (job === serverJob) stopServerRecording(false);
+        }, SERVER_MAX_SECONDS * 1000);
+    }
+
+    function stopServerRecording(submitAfter) {
+        if (serverState !== 'recording' || !serverActive) return;
+        serverSubmitAfter = !!submitAfter;
+        clearTimeout(serverStopTimer);
+        serverState = 'transcribing';
+        setRecordReadyUI('글자로 바꾸는 중... 잠시만 기다려 주세요');
+        setSubmitEnabled(false);
+        const active = serverActive;
+        try {
+            active.recorder.stop();
+        } catch (e) {
+            onServerRecorderStop(serverJob, active);
+        }
+    }
+
+    async function onServerRecorderStop(job, active) {
+        releaseServerActive(active);
+        if (job !== serverJob) return;
+        const blob = new Blob(active.chunks, { type: active.mime });
+        if (blob.size < 400) {
+            finishServerSpeech('말이 잘 들리지 않았어요. 다시 녹음해 주세요.');
+            return;
+        }
+        try {
+            const audio = await blobToBase64(blob);
+            const res = await fetch(transcribeUrl(), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ audio: audio, mime: active.mime })
+            });
+            const data = await res.json().catch(function() { return {}; });
+            if (job !== serverJob) return;
+            if (!res.ok) {
+                const notReady = /GROQ_API_KEY/.test(String(data.error || ''));
+                finishServerSpeech(notReady
+                    ? '서버 음성 인식이 아직 준비되지 않았어요. 글자로 입력해 주세요.'
+                    : (data.error || '음성 인식 서버에 연결하지 못했어요.') + ' 다시 녹음하거나 직접 입력해 주세요.');
+                return;
+            }
+            const text = applyHeardText(data.text || '');
+            if (!text) {
+                finishServerSpeech('말이 잘 들리지 않았어요. 다시 녹음해 주세요.');
+                return;
+            }
+            const submitNow = serverSubmitAfter;
+            finishServerSpeech('녹음 완료 · 정답 확인을 눌러주세요');
+            if (submitNow) submitAnswer();
+        } catch (e) {
+            if (job === serverJob) finishServerSpeech('음성 인식 서버에 연결하지 못했어요. 인터넷을 확인하거나 직접 입력해 주세요.');
+        }
+    }
+
+    function cancelServerRecording() {
+        serverJob++;
+        clearTimeout(serverStopTimer);
+        serverSubmitAfter = false;
+        const active = serverActive;
+        if (active) {
+            try { if (active.recorder.state !== 'inactive') active.recorder.stop(); } catch (e) {}
+            releaseServerActive(active);
+        }
+        serverState = 'idle';
+    }
+
+    function toggleServerRecord() {
+        if (serverState === 'recording') stopServerRecording(false);
+        else if (serverState === 'idle') startServerRecording();
+    }
+
     function toggleRecord() {
+        if (speechMode === 'server' || (!hasBrowserSpeech() && canUseServerSpeech())) {
+            if (speechMode !== 'server') { speechMode = 'server'; updateMicSwitch(); }
+            toggleServerRecord();
+            return;
+        }
         const micStatus = document.getElementById('mic-status');
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
@@ -1803,6 +2063,17 @@
 
     function submitAnswer() {
         if (isAnswerProcessing) return;
+
+        if (speechMode === 'server') {
+            if (serverState === 'recording') {
+                stopServerRecording(true);
+                return;
+            }
+            if (serverState === 'starting' || serverState === 'transcribing') {
+                setMicStatus('글자로 바꾸는 중이에요. 잠시만 기다려 주세요...');
+                return;
+            }
+        }
 
         if (isRecording) {
             pauseListening('대기 중');
@@ -2240,6 +2511,7 @@
         if (info && !dismissed) showInAppNotice(info);
     })();
 
+    updateMicSwitch();
     loadStages();
 </script>
 
