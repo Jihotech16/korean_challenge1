@@ -1431,7 +1431,8 @@
             [/열\s*시/g, '열시']
         ];
         reps.forEach(function(pair) { s = s.replace(pair[0], pair[1]); });
-        return s.replace(/\s+/g, '');
+        // 마침표·쉼표·느낌표 등은 채점에 쓰지 않음 (말하기 인식은 문장부호가 들쑥날쑥함)
+        return s.replace(/[.,!?~…'"“”‘’。、，！？]/g, '').replace(/\s+/g, '');
     }
 
     function matchesRequirement(requirement, inputVal) {
