@@ -252,6 +252,7 @@
     let currentStage = 0;
     let currentQuestion = 0;
     let currentAdminLevel = 'beginner';
+    let publishedJSON = '';  // 마지막으로 불러오거나 GitHub에 게시한 문제 데이터
 
     function login() {
         const value = document.getElementById('password').value;
@@ -287,6 +288,7 @@
             const res = await fetch('questions.json?t=' + Date.now());
             stages = await res.json();
             setSaveStatus('현재 공개된 문제를 불러왔습니다.');
+            publishedJSON = JSON.stringify(stages, null, 2);
         }
         stages.forEach(function(stage) {
             if (!stage.level) stage.level = 'beginner';
@@ -309,9 +311,14 @@
         return 'beginner';
     }
 
-    function setAdminLevel(level, keepIndex) {
+    // 화면을 다시 그리기 전에 반드시 호출: 입력칸에 적은 스테이지 정보와 문제·정답을 데이터에 반영
+    function commitEditor() {
         saveStageMeta(true);
         saveQuestion(true);
+    }
+
+    function setAdminLevel(level, keepIndex) {
+        commitEditor();
         currentAdminLevel = level;
         ['beginner', 'intermediate', 'advanced'].forEach(function(id) {
             const tab = document.getElementById('admin-tab-' + id);
@@ -350,12 +357,14 @@
     }
 
     function selectStage(index) {
+        commitEditor();
         currentStage = index;
         currentQuestion = 0;
         renderAll();
     }
 
     function addStage() {
+        commitEditor();
         const count = stagesOfLevel(currentAdminLevel).length;
         stages.push({
             stage: levelLabel(currentAdminLevel) + ' ' + (count + 1),
@@ -650,13 +659,14 @@
         stage.mascotSpeech = document.getElementById('stage-speech').value.trim();
         stage.hint = buildHint(document.getElementById('stage-hint').value);
         if (!silent) {
+            saveQuestion(true);
             renderAll();
             setSaveStatus('스테이지 정보를 반영했습니다. 아래 저장 버튼으로 남겨 주세요.');
         }
     }
 
     function selectQuestion(index) {
-        saveQuestion(true);
+        commitEditor();
         currentQuestion = index;
         renderEditor();
         renderStageList();
@@ -666,11 +676,14 @@
         const stage = stages[currentStage];
         if (!stage || !stage.questions[currentQuestion]) return;
         if (!document.getElementById('q-title')) return;
+        const titleValue = document.getElementById('q-title').value;
+        const promptsValue = document.getElementById('q-prompts').value;
+        const original = stage.questions[currentQuestion];
+        const originalParsed = parseQuestionHtml(original.q);
+        // 질문·제시어를 고치지 않았으면 원래 HTML(굵은 글씨 등)을 그대로 둠
+        const unchanged = titleValue.trim() === originalParsed.title && promptsValue.trim() === originalParsed.prompts;
         const question = {
-            q: buildQuestionHtml(
-                document.getElementById('q-title').value,
-                document.getElementById('q-prompts').value
-            ),
+            q: unchanged ? original.q : buildQuestionHtml(titleValue, promptsValue),
             required: textToRequired(document.getElementById('q-required').value)
         };
         const forbidden = textToRequired(document.getElementById('q-forbidden').value);
@@ -685,6 +698,7 @@
         if (particleType) question.particleType = particleType;
         stage.questions[currentQuestion] = question;
         if (!silent) {
+            saveStageMeta(true);
             renderAll();
             setSaveStatus('문제를 반영했습니다. 학생에게 보이게 하려면 GitHub에 게시해 주세요.');
         }
@@ -692,7 +706,7 @@
 
     function addQuestion() {
         if (currentStage < 0) return;
-        saveQuestion(true);
+        commitEditor();
         stages[currentStage].questions.push(blankQuestion());
         currentQuestion = stages[currentStage].questions.length - 1;
         renderAll();
@@ -700,6 +714,7 @@
 
     function deleteQuestion() {
         if (!confirm('이 문제를 삭제할까요?')) return;
+        saveStageMeta(true);
         stages[currentStage].questions.splice(currentQuestion, 1);
         if (!stages[currentStage].questions.length) stages[currentStage].questions.push(blankQuestion());
         currentQuestion = Math.max(0, currentQuestion - 1);
@@ -707,7 +722,7 @@
     }
 
     function moveQuestion(dir) {
-        saveQuestion(true);
+        commitEditor();
         const list = stages[currentStage].questions;
         const next = currentQuestion + dir;
         if (next < 0 || next >= list.length) return;
@@ -717,7 +732,7 @@
     }
 
     function moveStage(dir) {
-        saveStageMeta(true);
+        commitEditor();
         const list = stagesOfLevel(currentAdminLevel);
         const pos = list.findIndex(function(item) { return item.index === currentStage; });
         const nextPos = pos + dir;
@@ -744,8 +759,7 @@
     }
 
     function currentJSON() {
-        saveStageMeta(true);
-        saveQuestion(true);
+        commitEditor();
         return JSON.stringify(stages, null, 2);
     }
 
@@ -792,6 +806,7 @@
                 return;
             }
             localStorage.removeItem('koreanQuestQuestions');
+            publishedJSON = currentJSON();
             setSaveStatus('게시에 성공했습니다. 1~2분 뒤 학생 게임에 반영됩니다.');
         } catch (error) {
             setSaveStatus('게시에 실패했습니다. 인터넷 연결을 확인해 주세요.');
@@ -801,6 +816,13 @@
     function setSaveStatus(message) {
         document.getElementById('save-status').innerText = message;
     }
+
+    window.addEventListener('beforeunload', function(event) {
+        if (document.getElementById('app').style.display !== 'block') return;
+        if (currentJSON() === publishedJSON) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
 
     document.getElementById('password').addEventListener('keydown', (event) => {
         if (event.key === 'Enter') login();
